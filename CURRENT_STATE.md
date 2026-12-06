@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-09-15
+Last updated: 2026-12-06 (production registration observation; older source-validation sections remain historical)
 
 This file is intentionally concise and should be **edited in place** as state changes rather than becoming an append-only diary.
 
@@ -112,9 +112,16 @@ Hardening before upstream submission:
 
 ## Production
 
-Production remains deliberately separate on live 1MCP `0.32.2`.
+On 2026-09-15 production was recorded as 1MCP `0.32.2`. On 2026-12-06, the live service's installed CLI reported `0.37.0` and the service was active; the running binary's exact source commit has not been verified. Historical source/fork validation is not evidence of a production deployment.
 
-Current source/fork validation must not be treated as a production deployment.
+### Fo downstream registration (2026-12-06)
+
+- Operator requested adding Fo as a downstream MCP server (opposite direction to Fo connecting to 1MCP).
+- Official public endpoint: `https://mcp.api.wajo.ai/fo`, HTTP transport. Unauthenticated request returned HTTP 401 with OAuth protected-resource metadata; advertised issuer is `https://mcp.api.wajo.ai`, scope `mcp`, DCR endpoint and S256 PKCE support observed.
+- Used installed 1MCP CLI to add server `fo` **disabled**, tagged `role-smifis`, `cap-write-confirmed`, `system-fo`, `agent-messaging`. CLI returned success and created a backup. Read-back comparison confirmed the only semantic config change was the Fo entry; the service remained active and broad discovery still returned 309 tools.
+- No Wajo account authorization, staff/agent access isolation, live Fo tool discovery, or invocation has been verified. Tags alone are not evidence of enforcement. Do not enable for general gateway clients until caller isolation and the separate upstream OAuth consent route are verified. No service restart or source change performed.
+- Next: confirm which callers may access Fo, verify effective access policy, initiate upstream Wajo OAuth and obtain operator consent, then verify restricted tool discovery and a harmless messaging test.
+- P0 policy read in full, blob `23f88e1cad29def2843bc080c881561cdb695498`. Attribution: Rhea (technical tooling/governance).
 
 Do not switch production until the stock/fork release layout, switcher, smoke tests, rollback path, and selected target version are all verified and the user explicitly agrees to activation.
 
