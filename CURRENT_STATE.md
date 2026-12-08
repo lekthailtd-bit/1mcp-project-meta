@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-12-06 (production registration observation; older source-validation sections remain historical)
+Last updated: 2026-12-08 (production incident recovery)
 
 This file is intentionally concise and should be **edited in place** as state changes rather than becoming an append-only diary.
 
@@ -114,14 +114,22 @@ Hardening before upstream submission:
 
 On 2026-09-15 production was recorded as 1MCP `0.32.2`. On 2026-12-06, the live service's installed CLI reported `0.37.0` and the service was active; the running binary's exact source commit has not been verified. Historical source/fork validation is not evidence of a production deployment.
 
-### Fo downstream registration (2026-12-06)
+### Production incident recovery (2026-12-08)
+
+- Codex verified the pre-Fo and pre-enable backups against the live JSON. The original backup differed only by the Fo entry, and enabling Fo removed its disabled flag. No unrelated JSON changes needed preservation.
+- The existing process was still listening with zero restarts, but direct MCP initialization returned HTTP 503. The incident journal shows activation triggered a reload at 01:49:42 UTC. Fo entered the awaiting-authorization state. The request availability check then repeatedly reported zero ready out of one tracked server and rejected requests. The installed middleware returns 503 when the tracker lists servers but none are ready. Why the tracker did not include the existing backends at that point remains unresolved.
+- Archived the live config, both backups, service metadata and journals in restricted storage on the integration host. Stopped the service, restored the byte-identical pre-Fo backup with original ownership and mode, and started the existing installation. Fo is absent and the existing intentional disabled entries were preserved. The installed CLI reports 0.37.0 and the release directory is labelled with revision `1e2de6a918ac6da8cf84a82ba815cc4d36d2c7b2`.
+- The origin negotiated an MCP session, exposed 309 tools across 23 downstream servers, and passed smoke discovery, schema retrieval and invocation. The separate authenticated external connector also returned 309 tools and passed smoke discovery, schema retrieval and invocation. A second authenticated external client was not verified.
+- Next action before any Fo activation is to reproduce the readiness-tracker failure in an isolated instance and verify existing tools remain usable when a new downstream waits for authorization.
+
+### Fo downstream registration (2026-12-06, historical)
 
 - Operator requested adding Fo as a downstream MCP server (opposite direction to Fo connecting to 1MCP).
 - Official public endpoint: `https://mcp.api.wajo.ai/fo`, HTTP transport. Unauthenticated request returned HTTP 401 with OAuth protected-resource metadata; advertised issuer is `https://mcp.api.wajo.ai`, scope `mcp`, DCR endpoint and S256 PKCE support observed.
 - Used installed 1MCP CLI to add server `fo` **disabled**, tagged `role-smifis`, `cap-write-confirmed`, `system-fo`, `agent-messaging`. CLI returned success and created a backup. Read-back comparison confirmed the only semantic config change was the Fo entry; the service remained active and broad discovery still returned 309 tools.
 - Operator subsequently explicitly authorized access for all current agents, reporting that they are the only human with gateway access. Revisit access segregation before onboarding additional humans; tags alone are not enforcement.
 - CLI `mcp enable fo` returned success, Disabled → Enabled, backup created; service immediately reported active. Subsequent filtered and broad discovery repeatedly failed with client-visible `The tool failed internally.` The cause and current runtime health are unverified; temporal correlation is not proof Fo caused it. No service restart or source change performed.
-- Wajo OAuth consent, tool discovery, effective availability across all agent clients, and invocation remain unverified. Next: recover gateway access, inspect sanitized runtime logs and outbound OAuth configuration, roll back Fo if confirmed necessary to restore service, then complete upstream consent and a harmless test.
+- Wajo OAuth consent, tool discovery, effective availability across all agent clients, and invocation remain unverified. See the 2026-12-08 recovery record above.
 - P0 policy read in full, blob `23f88e1cad29def2843bc080c881561cdb695498`. Attribution: Rhea (technical tooling/governance).
 
 Do not switch production until the stock/fork release layout, switcher, smoke tests, rollback path, and selected target version are all verified and the user explicitly agrees to activation.
